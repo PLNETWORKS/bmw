@@ -1,0 +1,410 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== CORE PRIMITIVES ====================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasVerifiedEmail() {
+      return isSignedIn() &&
+        request.auth.token.email is string &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email.size() >= 5 &&
+        request.auth.token.email.size() <= 128;
+    }
+
+    function authEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailDocId(id) {
+      return id is string &&
+        id.size() >= 5 &&
+        id.size() <= 128 &&
+        id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function bootstrapPath() {
+      return /databases/$(database)/documents/system_config/bootstrap;
+    }
+
+    function userDocPath(emailId) {
+      return /databases/$(database)/documents/authorized_users/$(emailId);
+    }
+
+    function hasUserDoc() {
+      return exists(userDocPath(authEmail()));
+    }
+
+    function userDocData() {
+      return get(userDocPath(authEmail())).data;
+    }
+
+    // Bootstrapped initial master email (runtime owner) or single claimed bootstrap Superusuario
+    function isMasterBootstrappedEmail() {
+      return hasVerifiedEmail() && authEmail() == 'wellingtonbm@gmail.com';
+    }
+
+    function isSuperUser() {
+      return hasVerifiedEmail() && (
+        (hasUserDoc() && userDocData().role == 'SUPERUSER' && userDocData().active == true) ||
+        (exists(bootstrapPath()) && get(bootstrapPath()).data.superuserEmail == authEmail()) ||
+        (!exists(bootstrapPath()) && isMasterBootstrappedEmail())
+      );
+    }
+
+    function isSupervisor() {
+      return hasVerifiedEmail() &&
+        hasUserDoc() &&
+        userDocData().role == 'SUPERVISOR' &&
+        userDocData().active == true;
+    }
+
+    function isAuthorizedActiveUser() {
+      return hasVerifiedEmail() && (
+        (hasUserDoc() &&
+          userDocData().active == true &&
+          userDocData().role in ['SUPERUSER', 'SUPERVISOR', 'OPERADOR']) ||
+        (!exists(bootstrapPath()) && isMasterBootstrappedEmail())
+      );
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+
+    function isValidSystemBootstrap(data) {
+      return data.superuserEmail is string &&
+        isValidEmailDocId(data.superuserEmail) &&
+        data.superuserUid is string &&
+        data.superuserUid.size() >= 1 &&
+        data.superuserUid.size() <= 128 &&
+        isValidTimestamp(data.claimedAt);
+    }
+
+    function isValidAuthorizedUser(data) {
+      return data.email is string &&
+        isValidEmailDocId(data.email) &&
+        data.fullName is string &&
+        data.fullName.size() >= 1 &&
+        data.fullName.size() <= 120 &&
+        (!('whatsappPhone' in data) || (data.whatsappPhone is string && data.whatsappPhone.size() <= 32)) &&
+        data.role in ['SUPERUSER', 'SUPERVISOR', 'OPERADOR'] &&
+        data.active is bool &&
+        (!('createdByEmail' in data) || (data.createdByEmail is string && data.createdByEmail.size() <= 128)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLottery(data) {
+      return data.numericId is int &&
+        data.numericId >= 1 &&
+        data.numericId <= 999999 &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 120 &&
+        data.initials is string &&
+        data.initials.size() >= 1 &&
+        data.initials.size() <= 40 &&
+        data.consortium is string &&
+        data.consortium.size() >= 1 &&
+        data.consortium.size() <= 80 &&
+        data.category in ['PRINCIPAL', 'SUPER_PALE'] &&
+        data.operatingDaysLabel is string &&
+        data.operatingDaysLabel.size() >= 1 &&
+        data.operatingDaysLabel.size() <= 160 &&
+        data.activeDays is list &&
+        data.activeDays.size() >= 1 &&
+        data.activeDays.size() <= 7 &&
+        data.activeDays[0] is int &&
+        data.closeHour is int &&
+        data.closeHour >= 0 &&
+        data.closeHour <= 23 &&
+        data.closeMinute is int &&
+        data.closeMinute >= 0 &&
+        data.closeMinute <= 59 &&
+        data.leadAlertMinutes is int &&
+        data.leadAlertMinutes >= 1 &&
+        data.leadAlertMinutes <= 30 &&
+        data.precierreMinutes is number &&
+        data.precierreMinutes >= 0 &&
+        data.precierreMinutes <= 120 &&
+        data.enabled is bool &&
+        data.soundPolicyOverride in ['GLOBAL', 'ALWAYS_SOUND', 'SILENT_LIGHT_ONLY'] &&
+        data.escalationOverrideSeconds is int &&
+        data.escalationOverrideSeconds >= 0 &&
+        data.escalationOverrideSeconds <= 300 &&
+        (!('daySchedules' in data) || (data.daySchedules is list && data.daySchedules.size() <= 7 && (data.daySchedules.size() == 0 || data.daySchedules[0] is map))) &&
+        (!('updatedByEmail' in data) || (data.updatedByEmail is string && data.updatedByEmail.size() <= 128)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAuditLog(data) {
+      return data.userId is string &&
+        data.userId.size() >= 1 &&
+        data.userId.size() <= 128 &&
+        data.blockKey is string &&
+        data.blockKey.size() >= 1 &&
+        data.blockKey.size() <= 80 &&
+        data.alertTimeLabel is string &&
+        data.alertTimeLabel.size() >= 1 &&
+        data.alertTimeLabel.size() <= 40 &&
+        data.closeTimeLabel is string &&
+        data.closeTimeLabel.size() >= 1 &&
+        data.closeTimeLabel.size() <= 40 &&
+        data.lotteriesSummary is string &&
+        data.lotteriesSummary.size() >= 1 &&
+        data.lotteriesSummary.size() <= 2000 &&
+        data.lotteryCount is int &&
+        data.lotteryCount >= 1 &&
+        data.lotteryCount <= 200 &&
+        data.triggeredAtMillis is int &&
+        data.triggeredAtMillis > 0 &&
+        data.confirmedAtMillis is int &&
+        data.confirmedAtMillis >= 0 &&
+        data.responseSeconds is int &&
+        data.responseSeconds >= -1 &&
+        data.confirmedByEmail is string &&
+        data.confirmedByEmail.size() <= 128 &&
+        data.confirmedByRole is string &&
+        data.confirmedByRole in ['', 'SUPERUSER', 'SUPERVISOR', 'OPERADOR'] &&
+        data.whatsappMode is string &&
+        data.whatsappMode.size() >= 1 &&
+        data.whatsappMode.size() <= 40 &&
+        data.whatsappStatus is string &&
+        data.whatsappStatus.size() >= 1 &&
+        data.whatsappStatus.size() <= 40 &&
+        data.whatsappDetail is string &&
+        data.whatsappDetail.size() <= 500 &&
+        data.targetContact is string &&
+        data.targetContact.size() <= 300 &&
+        data.escalation is bool &&
+        data.simulation is bool &&
+        data.soundEnabled is bool &&
+        data.lightingMode is string &&
+        data.lightingMode.size() >= 1 &&
+        data.lightingMode.size() <= 60 &&
+        data.vibrationEnabled is bool &&
+        data.policyMatched is string &&
+        data.policyMatched.size() >= 1 &&
+        data.policyMatched.size() <= 60 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // ==================== COLLECTION: system_config ====================
+
+    match /system_config/{configId} {
+      // Only the singleton 'bootstrap' doc can be fetched by verified signed-in users to check initialization
+      allow get: if hasVerifiedEmail() && configId == 'bootstrap';
+      allow list: if false;
+
+      // One-time atomic bootstrap: creates system_config/bootstrap + authorized_users/{authEmail} together
+      allow create: if hasVerifiedEmail() &&
+        configId == 'bootstrap' &&
+        !exists(bootstrapPath()) &&
+        incoming().keys().hasAll(['superuserEmail', 'superuserUid', 'claimedAt']) &&
+        incoming().keys().hasOnly(['superuserEmail', 'superuserUid', 'claimedAt']) &&
+        isValidSystemBootstrap(incoming()) &&
+        incoming().superuserEmail == authEmail() &&
+        incoming().superuserUid == request.auth.uid &&
+        existsAfter(userDocPath(authEmail()));
+
+      allow update, delete: if false;
+    }
+
+    // ==================== COLLECTION: authorized_users ====================
+
+    match /authorized_users/{emailId} {
+      // PII protection: user can only fetch their own authorization record; only Superusuario can view others
+      allow get: if hasVerifiedEmail() &&
+        isValidEmailDocId(emailId) &&
+        (authEmail() == emailId || isSuperUser());
+
+      // Only the single Superusuario can list all authorized users
+      allow list: if isSuperUser();
+
+      // Create: either one-time initial Superusuario bootstrap OR Superusuario adding Supervisor/Operador
+      allow create: if hasVerifiedEmail() &&
+        isValidEmailDocId(emailId) &&
+        incoming().keys().hasAll(['email', 'fullName', 'role', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['email', 'fullName', 'whatsappPhone', 'role', 'active', 'createdByEmail', 'createdAt', 'updatedAt']) &&
+        isValidAuthorizedUser(incoming()) &&
+        incoming().email == emailId &&
+        (
+          // Action 1: Initial one-time Superusuario registration (locked atomically with bootstrap doc)
+          (emailId == authEmail() &&
+            incoming().role == 'SUPERUSER' &&
+            incoming().active == true &&
+            !exists(bootstrapPath()) &&
+            existsAfter(bootstrapPath())) ||
+          // Action 2: Superusuario adds Supervisor or Operador (strictly blocks creating another SUPERUSER)
+          (isSuperUser() &&
+            incoming().role in ['SUPERVISOR', 'OPERADOR'])
+        );
+
+      // Update: strictly Superusuario only, cannot promote anyone to SUPERUSER or deactivate the sole SUPERUSER
+      allow update: if isSuperUser() &&
+        isValidEmailDocId(emailId) &&
+        isValidAuthorizedUser(incoming()) &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (existing().role == 'SUPERUSER' &&
+            incoming().role == 'SUPERUSER' &&
+            incoming().active == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'whatsappPhone', 'updatedAt'])) ||
+          (existing().role != 'SUPERUSER' &&
+            incoming().role in ['SUPERVISOR', 'OPERADOR'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'whatsappPhone', 'role', 'active', 'updatedAt']))
+        );
+
+      // Delete: Superusuario can delete Supervisor/Operador accounts, never the sole Superusuario
+      allow delete: if isSuperUser() &&
+        isValidEmailDocId(emailId) &&
+        existing().role != 'SUPERUSER';
+    }
+
+    // ==================== COLLECTION: lotteries ====================
+
+    match /lotteries/{lotteryId} {
+      allow get: if isValidId(lotteryId) && isAuthorizedActiveUser();
+      allow list: if isAuthorizedActiveUser();
+
+      allow create: if isSuperUser() &&
+        isValidId(lotteryId) &&
+        incoming().keys().hasAll([
+          'numericId', 'name', 'initials', 'consortium', 'category',
+          'operatingDaysLabel', 'activeDays', 'closeHour', 'closeMinute',
+          'leadAlertMinutes', 'precierreMinutes', 'enabled',
+          'soundPolicyOverride', 'escalationOverrideSeconds',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'numericId', 'name', 'initials', 'consortium', 'category',
+          'operatingDaysLabel', 'activeDays', 'closeHour', 'closeMinute',
+          'leadAlertMinutes', 'precierreMinutes', 'enabled',
+          'soundPolicyOverride', 'escalationOverrideSeconds',
+          'daySchedules', 'updatedByEmail', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidLottery(incoming());
+
+      allow update: if isSuperUser() &&
+        isValidId(lotteryId) &&
+        isValidLottery(incoming()) &&
+        incoming().numericId == existing().numericId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'initials', 'consortium', 'category',
+          'operatingDaysLabel', 'activeDays', 'closeHour', 'closeMinute',
+          'leadAlertMinutes', 'precierreMinutes', 'enabled',
+          'soundPolicyOverride', 'escalationOverrideSeconds',
+          'daySchedules', 'updatedByEmail', 'updatedAt'
+        ]);
+
+      allow delete: if isSuperUser() && isValidId(lotteryId);
+    }
+
+    // ==================== COLLECTION: audit_logs ====================
+
+    match /audit_logs/{auditId} {
+      allow get: if isValidId(auditId) && (
+        isSuperUser() ||
+        isSupervisor() ||
+        (isAuthorizedActiveUser() && existing().userId == request.auth.uid)
+      );
+
+      allow list: if isSuperUser() ||
+        isSupervisor() ||
+        (isAuthorizedActiveUser() && resource.data.userId == request.auth.uid);
+
+      allow create: if isAuthorizedActiveUser() &&
+        isValidId(auditId) &&
+        incoming().keys().hasAll([
+          'userId', 'blockKey', 'alertTimeLabel', 'closeTimeLabel',
+          'lotteriesSummary', 'lotteryCount', 'triggeredAtMillis',
+          'confirmedAtMillis', 'responseSeconds', 'confirmedByEmail',
+          'confirmedByRole', 'whatsappMode', 'whatsappStatus',
+          'whatsappDetail', 'targetContact', 'escalation', 'simulation',
+          'soundEnabled', 'lightingMode', 'vibrationEnabled',
+          'policyMatched', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'blockKey', 'alertTimeLabel', 'closeTimeLabel',
+          'lotteriesSummary', 'lotteryCount', 'triggeredAtMillis',
+          'confirmedAtMillis', 'responseSeconds', 'confirmedByEmail',
+          'confirmedByRole', 'whatsappMode', 'whatsappStatus',
+          'whatsappDetail', 'targetContact', 'escalation', 'simulation',
+          'soundEnabled', 'lightingMode', 'vibrationEnabled',
+          'policyMatched', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidAuditLog(incoming()) &&
+        incoming().userId == request.auth.uid;
+
+      allow update: if isAuthorizedActiveUser() &&
+        isValidId(auditId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        (
+          // Action 1: Confirm alert and stamp confirmer email + role
+          (incoming().diff(existing()).affectedKeys().hasOnly([
+              'confirmedAtMillis', 'responseSeconds', 'confirmedByEmail', 'confirmedByRole', 'updatedAt'
+            ]) &&
+            incoming().confirmedAtMillis is int &&
+            incoming().confirmedAtMillis > 0 &&
+            incoming().responseSeconds is int &&
+            incoming().responseSeconds >= 0 &&
+            incoming().confirmedByEmail == authEmail() &&
+            incoming().confirmedByRole in ['SUPERUSER', 'SUPERVISOR', 'OPERADOR']) ||
+          // Action 2: Update WhatsApp dispatch status on own log or as Supervisor/Superusuario
+          (incoming().diff(existing()).affectedKeys().hasOnly([
+              'whatsappStatus', 'whatsappDetail', 'targetContact', 'updatedAt'
+            ]) &&
+            (existing().userId == request.auth.uid || isSupervisor() || isSuperUser()) &&
+            incoming().whatsappStatus is string &&
+            incoming().whatsappStatus.size() >= 1 &&
+            incoming().whatsappStatus.size() <= 40 &&
+            incoming().whatsappDetail is string &&
+            incoming().whatsappDetail.size() <= 500 &&
+            incoming().targetContact is string &&
+            incoming().targetContact.size() <= 300) ||
+          // Action 3: Superusuario full administrative audit maintenance
+          (isSuperUser() &&
+            incoming().confirmedByRole in ['', 'SUPERUSER', 'SUPERVISOR', 'OPERADOR'] &&
+            incoming().whatsappStatus is string &&
+            incoming().whatsappStatus.size() >= 1 &&
+            incoming().whatsappStatus.size() <= 40)
+        );
+
+      allow delete: if isSuperUser() && isValidId(auditId);
+    }
+  }
+}

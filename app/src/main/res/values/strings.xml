@@ -1,0 +1,66 @@
+<resources>
+    <string name="app_name">Premiación La Primera</string>
+    <string name="cd_logo_la_primera">Logo oficial de La Primera</string>
+    <string name="cd_logo_ud_group">Logo oficial de UD Group Dominicana</string>
+    <string name="cd_logo_gstar">Logo oficial de GSTAR Services</string>
+    <string name="nav_dashboard">Monitor</string>
+    <string name="nav_schedule">Horarios</string>
+    <string name="nav_audit">Auditoría</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <string name="hero_next_block_label">PRÓXIMA ALERTA CRÍTICA</string>
+    <string name="hero_closing_at">Cierre oficial: %1$s</string>
+    <string name="hero_alert_at">Alerta programada: %1$s</string>
+    <string name="hero_lotteries_count">%1$d loterías en bloque</string>
+    <string name="hero_no_more_today">Sin cierres pendientes hoy</string>
+    <string name="hero_engine_active">MOTOR EXACTO ACTIVO</string>
+    <string name="hero_engine_paused">ALARMAS PAUSADAS</string>
+
+    <string name="action_test_alert">Simular Alerta Crítica</string>
+    <string name="action_reprogram_alarms">Reprogramar Alarmas</string>
+    <string name="action_open_permissions">Verificar Permisos Críticos</string>
+    <string name="action_confirm_prizes">CONFIRMAR Y DIGITAR PREMIOS</string>
+    <string name="action_send_whatsapp_direct">ENVIAR AVISO POR WHATSAPP</string>
+
+    <string name="critical_banner_title">¡ALERTA DE CIERRE INMINENTE!</string>
+    <string name="critical_banner_subtitle">Faltan menos de 2 minutos — Prepárate para digitar premios</string>
+    <string name="critical_countdown_label">TIEMPO RESTANTE PARA CIERRE OFICIAL</string>
+    <string name="critical_closing_reached">HORA DE CIERRE ALCANZADA</string>
+    <string name="critical_no_snooze_notice">Sin posponer · Botón Atrás bloqueado hasta confirmación</string>
+    <string name="critical_lotteries_header">LOTERÍAS A DIGITAR (%1$d)</string>
+
+    <string name="perm_wizard_title">Permisos Críticos de Operación</string>
+    <string name="perm_wizard_subtitle">Garantiza que las alertas suenen al segundo :00 incluso con la pantalla bloqueada o en modo Doze.</string>
+    <string name="perm_continue">Continuar al Monitor</string>
+    <string name="perm_all_ready">Todos los permisos críticos están activos</string>
+    <string name="perm_missing_warning">Faltan %1$d permisos críticos para máxima fiabilidad</string>
+
+    <string name="settings_title">Configuración Operativa</string>
+    <string name="settings_whatsapp_section">Integración Automática WhatsApp</string>
+    <string name="settings_operator_phone">WhatsApp del Operador (ej. +18095550101)</string>
+    <string name="settings_supervisor_phone">WhatsApp del Supervisor (ej. +18095550102)</string>
+    <string name="settings_mode_accessibility">Auto-Envío Nativo Android (Sin servidor)</string>
+    <string name="settings_mode_local_api">API HTTP Local / Open-Source (WAHA / Evolution / Baileys)</string>
+    <string name="settings_mode_direct">Modo Directo vía Intent WhatsApp (wa.me)</string>
+    <string name="settings_local_api_url">URL Base / Endpoint (ej. http://192.168.1.50:3000/api/sendText)</string>
+    <string name="settings_local_api_session">Session / Instancia (ej. default)</string>
+    <string name="settings_local_api_key">API Key / Token (Opcional)</string>
+    <string name="settings_test_connection">Probar Conexión</string>
+    <string name="settings_open_accessibility">Abrir Ajustes de Accesibilidad</string>
+    <string name="settings_save">Guardar Configuración</string>
+    <string name="settings_saved_msg">Configuración guardada y alarmas sincronizadas</string>
+
+    <string name="audit_title">Historial de Auditoría</string>
+    <string name="audit_empty_title">Sin registros de confirmación</string>
+    <string name="audit_empty_desc">Cada alerta confirmada o notificación enviada a WhatsApp quedará registrada aquí con sello de tiempo exacto.</string>
+
+    <string name="schedule_title">Catálogo Oficial (86 Activas)</string>
+    <string name="schedule_search_hint">Buscar lotería o iniciales (ej. LEIDSA, GM, SP)</string>
+    <string name="schedule_excluded_notice">5 loterías INACTIVAS excluidas automáticamente (LOTEDOM y 4 SP LOTEDOM)</string>
+
+    <string name="notif_channel_alarm_name">Alertas Críticas de Cierre</string>
+    <string name="notif_channel_alarm_desc">Alarmas ineludibles de máxima prioridad 2 minutos antes de cada cierre de lotería.</string>
+    <string name="notif_channel_service_name">Monitor de Cierres Activo</string>
+    <string name="notif_channel_service_desc">Estado del servicio de monitoreo de alarmas exactas.</string>
+    <string name="accessibility_service_description">Permite a Premiación La Primera pulsar automáticamente el botón Enviar en WhatsApp o WhatsApp Business únicamente cuando se dispara una alerta oficial de cierre de lotería o un escalado al supervisor, y regresar de inmediato a la pantalla de Alerta Crítica.</string>
+</resources>

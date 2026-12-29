@@ -1,0 +1,343 @@
+{
+  "entities": {
+    "SystemBootstrap": {
+      "title": "SystemBootstrap",
+      "description": "Immutable singleton lock recording the single authorized Superusuario account.",
+      "type": "object",
+      "properties": {
+        "superuserEmail": {
+          "type": "string",
+          "description": "Lowercase verified Google email of the sole Superusuario."
+        },
+        "superuserUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the Superusuario who claimed initialization."
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when bootstrap was claimed."
+        }
+      },
+      "required": [
+        "superuserEmail",
+        "superuserUid",
+        "claimedAt"
+      ]
+    },
+    "AuthorizedUser": {
+      "title": "AuthorizedUser",
+      "description": "RBAC user access record indexed by lowercase Google email.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Lowercase Google email matching the document ID."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Display full name of the authorized team member."
+        },
+        "whatsappPhone": {
+          "type": "string",
+          "description": "Optional international E.164 WhatsApp number for escalations."
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "SUPERUSER",
+            "SUPERVISOR",
+            "OPERADOR"
+          ],
+          "description": "Assigned RBAC role."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this account is currently permitted to enter the app."
+        },
+        "createdByEmail": {
+          "type": "string",
+          "description": "Email of the Superusuario who created this entry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) of last update."
+        }
+      },
+      "required": [
+        "email",
+        "fullName",
+        "role",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Lottery": {
+      "title": "Lottery",
+      "description": "Official lottery draw definition synchronized between Cloud Firestore and local Room backup.",
+      "type": "object",
+      "properties": {
+        "numericId": {
+          "type": "integer",
+          "description": "Stable numeric Room primary key identifier."
+        },
+        "name": {
+          "type": "string",
+          "description": "Official lottery draw name."
+        },
+        "initials": {
+          "type": "string",
+          "description": "Short code or abbreviation."
+        },
+        "consortium": {
+          "type": "string",
+          "description": "Consortium or country label."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "PRINCIPAL",
+            "SUPER_PALE"
+          ],
+          "description": "Lottery draw category."
+        },
+        "operatingDaysLabel": {
+          "type": "string",
+          "description": "Human-readable schedule summary."
+        },
+        "activeDays": {
+          "type": "array",
+          "description": "List of java.util.Calendar day-of-week integers (1..7)."
+        },
+        "closeHour": {
+          "type": "integer",
+          "description": "Primary closing hour in 24h format (0..23)."
+        },
+        "closeMinute": {
+          "type": "integer",
+          "description": "Primary closing minute (0..59)."
+        },
+        "leadAlertMinutes": {
+          "type": "integer",
+          "description": "Minutes before close to trigger critical pre-alert (default 2)."
+        },
+        "precierreMinutes": {
+          "type": "number",
+          "description": "Official pre-closing window in minutes."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether this lottery is active for alarm scheduling."
+        },
+        "soundPolicyOverride": {
+          "type": "string",
+          "enum": [
+            "GLOBAL",
+            "ALWAYS_SOUND",
+            "SILENT_LIGHT_ONLY"
+          ],
+          "description": "Lottery-specific sound policy override."
+        },
+        "escalationOverrideSeconds": {
+          "type": "integer",
+          "description": "Custom escalation timeout in seconds (0 uses global setting)."
+        },
+        "daySchedules": {
+          "type": "array",
+          "description": "Optional per-day schedule entries for lotteries with varying close times."
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "description": "Email of the Superusuario who last modified this lottery."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) of last update."
+        }
+      },
+      "required": [
+        "numericId",
+        "name",
+        "initials",
+        "consortium",
+        "category",
+        "operatingDaysLabel",
+        "activeDays",
+        "closeHour",
+        "closeMinute",
+        "leadAlertMinutes",
+        "precierreMinutes",
+        "enabled",
+        "soundPolicyOverride",
+        "escalationOverrideSeconds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Traceability record for triggered closing alerts, WhatsApp dispatches, and operator confirmations.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the authenticated session that recorded this event."
+        },
+        "blockKey": {
+          "type": "string",
+          "description": "Alarm block identifier."
+        },
+        "alertTimeLabel": {
+          "type": "string",
+          "description": "Formatted pre-alert time label."
+        },
+        "closeTimeLabel": {
+          "type": "string",
+          "description": "Formatted closing time label."
+        },
+        "lotteriesSummary": {
+          "type": "string",
+          "description": "Comma-separated summary of lotteries in the block."
+        },
+        "lotteryCount": {
+          "type": "integer",
+          "description": "Number of lotteries in the block."
+        },
+        "triggeredAtMillis": {
+          "type": "integer",
+          "description": "Epoch milliseconds when alert fired."
+        },
+        "confirmedAtMillis": {
+          "type": "integer",
+          "description": "Epoch milliseconds when alert was confirmed (0 if pending)."
+        },
+        "responseSeconds": {
+          "type": "integer",
+          "description": "Reaction duration in seconds (-1 if pending)."
+        },
+        "confirmedByEmail": {
+          "type": "string",
+          "description": "Verified Google email of the user who confirmed prizes."
+        },
+        "confirmedByRole": {
+          "type": "string",
+          "description": "RBAC role of the user who confirmed prizes."
+        },
+        "whatsappMode": {
+          "type": "string",
+          "description": "WhatsApp dispatch mode audit code."
+        },
+        "whatsappStatus": {
+          "type": "string",
+          "description": "WhatsApp dispatch status code."
+        },
+        "whatsappDetail": {
+          "type": "string",
+          "description": "Human-readable dispatch detail."
+        },
+        "targetContact": {
+          "type": "string",
+          "description": "Target WhatsApp contact summary."
+        },
+        "escalation": {
+          "type": "boolean",
+          "description": "Whether this record represents a supervisor escalation."
+        },
+        "simulation": {
+          "type": "boolean",
+          "description": "Whether this record was a manual test simulation."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Whether emergency sound was enabled."
+        },
+        "lightingMode": {
+          "type": "string",
+          "description": "Active lighting/strobe policy code."
+        },
+        "vibrationEnabled": {
+          "type": "boolean",
+          "description": "Whether vibration was enabled."
+        },
+        "policyMatched": {
+          "type": "string",
+          "description": "Matched sound schedule policy code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) of last update."
+        }
+      },
+      "required": [
+        "userId",
+        "blockKey",
+        "alertTimeLabel",
+        "closeTimeLabel",
+        "lotteriesSummary",
+        "lotteryCount",
+        "triggeredAtMillis",
+        "confirmedAtMillis",
+        "responseSeconds",
+        "confirmedByEmail",
+        "confirmedByRole",
+        "whatsappMode",
+        "whatsappStatus",
+        "whatsappDetail",
+        "targetContact",
+        "escalation",
+        "simulation",
+        "soundEnabled",
+        "lightingMode",
+        "vibrationEnabled",
+        "policyMatched",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/system_config/{configId}": {
+      "schema": {
+        "$ref": "#/entities/SystemBootstrap"
+      },
+      "description": "Singleton bootstrap lock ('bootstrap') anchoring the single Superusuario."
+    },
+    "/authorized_users/{emailId}": {
+      "schema": {
+        "$ref": "#/entities/AuthorizedUser"
+      },
+      "description": "Authorized team members indexed by lowercase Google email with RBAC roles."
+    },
+    "/lotteries/{lotteryId}": {
+      "schema": {
+        "$ref": "#/entities/Lottery"
+      },
+      "description": "Master lottery draw catalog synchronized with local Room offline backup."
+    },
+    "/audit_logs/{auditId}": {
+      "schema": {
+        "$ref": "#/entities/AuditLog"
+      },
+      "description": "Audit records of triggered closing alerts, WhatsApp deliveries, and prize confirmations."
+    }
+  }
+}

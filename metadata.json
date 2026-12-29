@@ -1,0 +1,6 @@
+{
+  "name": "Premiación La Primera",
+  "description": "Premiación La Primera (UD Group Dominicana) — Aplicación empresarial de monitoreo de horarios de cierre de loterías con alertas críticas ineludibles 2 minutos antes, integración automática a WhatsApp y registro de auditoría.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
